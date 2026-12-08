@@ -1,0 +1,5 @@
+# Finales de línea LF en scripts y código que se ejecutan en Linux
+*.sh   text eol=lf
+*.sql  text eol=lf
+*.php  text eol=lf
+*.conf text eol=lf
