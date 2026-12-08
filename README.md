@@ -21,6 +21,7 @@ Identificador de lista (NN): **15**. Docente: Rodrigo Alejandro Ledezma.
 | `index.html` | Aplicación (HTML + CSS + JavaScript puro, sin compilación) |
 | `js/`, `css/` | Código de la aplicación |
 | `vendor/` | jsPDF y jsPDF-AutoTable (copia local, licencia MIT) |
+| `app-caso/` | Aplicación del caso (PHP + PostgreSQL) que se despliega en AWS (web-15 y bd-15), con SQL y scripts de despliegue; ver `app-caso/README.md` |
 | `fuentes/` | Estimaciones exportadas de las calculadoras oficiales de AWS (CSV) y Azure (Excel) |
 | `data/proyecto-15.json` | Datos completos del proyecto; se cargan automáticamente en el primer uso |
 
