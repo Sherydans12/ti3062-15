@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TI3062 · Sistema de gestión del proyecto · NN 15</title>
+  <meta name="description" content="Sistema de gestión, planificación y generación del documento técnico del proyecto integrador TI3062.">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="layout">
+    <aside class="side">
+      <div class="brand"><b>TI3062</b><span id="brand-sub">Proyecto</span></div>
+      <nav id="nav" aria-label="Módulos"></nav>
+      <div class="side-f"><span id="status" class="status">Cargando…</span></div>
+    </aside>
+    <main id="main" class="main" tabindex="-1"></main>
+  </div>
+  <div id="modal"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <datalist id="nistlist"></datalist>
+
+  <script src="vendor/jspdf.umd.min.js"></script>
+  <script src="vendor/jspdf.plugin.autotable.min.js"></script>
+  <script src="js/util.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/views.js"></script>
+  <script src="js/pdf.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
