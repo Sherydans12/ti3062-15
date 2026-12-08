@@ -1,0 +1,16 @@
+﻿Estimate summary
+Upfront cost,Monthly cost,Total 12 months cost,Currency
+0,25.819999999999997,309.84,USD
+,,* Includes upfront cost
+
+
+Detailed Estimate
+Group hierarchy,Region,Description,Service,Upfront,Monthly,First 12 months total,Currency,Status,Configuration summary
+My Estimate,US East (N. Virginia),,Amazon EC2 ,0,19.024,228.29,USD,,"Tenancy (Shared Instances), Operating system (Linux), Workload (Consistent, Number of instances: 2), Advance EC2 instance (t3.micro), Pricing strategy (On-Demand Utilization: 100 %Utilized/Month), Enable monitoring (disabled), EBS Storage amount (24 GB), DT Inbound: Not selected (0 TB per month), DT Outbound: Not selected (0 TB per month), DT Intra-Region: (0 TB per month)"
+My Estimate,US East (N. Virginia),,Amazon Elastic Block Store (EBS),0,3.15,37.80,USD,,"Volume size (24 GB), Number of volumes (1), Monthly duration (730 hours per month), Snapshot Frequency (Monthly), Volume type (General Purpose SSD (gp3)), Amount changed per snapshot (1 GB), Expected utilization (%) (0.5), IOPS per volume (3000), Throughput (125 MBps)"
+My Estimate,US East (N. Virginia),,Public IPv4 Address,0,3.65,43.80,USD,,Number of In-use public IPv4 addresses (1)
+
+
+
+Acknowledgement
+"* AWS Pricing Calculator provides only an estimate of your AWS fees and doesn't include any taxes that might apply. Your actual fees depend on a variety of factors, including your actual usage of AWS services."
