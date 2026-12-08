@@ -34,12 +34,12 @@ Orden recomendado (IP privadas de ejemplo: web `10.15.1.X`, bd `10.15.2.Y`).
 1. **Copiar la carpeta `app-caso/` a ambas instancias** (por ejemplo con `scp`; para bd-15 usa salto SSH vía web-15 sin copiar llaves privadas al servidor web: `scp -J usuario@IP_WEB ...`).
 2. **bd-15** (necesita salida temporal a Internet solo para instalar paquetes):
    ```bash
-   sudo ./deploy/setup-bd.sh 10.15.1.X
+   sudo bash deploy/setup-bd.sh 10.15.1.X
    ```
    Retira la salida temporal (NAT o ruta) y comprueba el aislamiento con la prueba P4.
 3. **web-15**:
    ```bash
-   sudo ./deploy/setup-web.sh 10.15.2.Y
+   sudo bash deploy/setup-web.sh 10.15.2.Y
    ```
    Pide la contraseña de `app15` (`sudo cat /root/app15.pass` en bd-15). Se guarda en `/etc/ti3062-15/app.env` (root:www-data, 640), nunca en el repositorio.
 4. **Crear usuarios** (uno *registrador* y uno *lector*):
