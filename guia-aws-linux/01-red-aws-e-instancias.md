@@ -53,6 +53,8 @@ Anótala: será el origen `/32` de SSH en `sg-web-15` y en UFW. Si cambias de re
 
 ## C. Security Groups (consola → VPC → Security groups)
 
+> **Nombre del grupo:** AWS no acepta un *Security group name* que empiece con `sg-` (error *Group names may not be in the format sg-\**), ni en la consola ni en la CLI. Usa como nombre `ti3062-15-web` / `ti3062-15-bd` y pon `sg-web-15` / `sg-bd-15` en la etiqueta **Name**: es el nombre que se ve en las listas y en los orígenes de las reglas.
+
 ### C1 · `sg-web-15` (VPC-15)
 
 Reglas de **entrada**:
@@ -162,6 +164,7 @@ ssh web-15-inicial      # el prompt debe terminar en ubuntu@ip-10-15-1-x  (aún 
 1. *Create NAT gateway*: nombre `nat-temporal-15`, subred **`sn-publica-15`**, *Availability mode: Zonal*, *Connectivity: Public*, *Allocate Elastic IP*.
 2. Espera a que el estado sea **Available** (1–2 min). **Anota la hora de creación**: la NAT se cobra por hora y la dejarás poco tiempo.
 3. *Route tables → `rt-privada-15` → Routes → Edit*: añade `0.0.0.0/0` → `nat-temporal-15`.
+4. Espera 1–2 minutos más y comprueba la salida desde bd-15 antes de instalar: `curl -sI -m 10 https://archive.ubuntu.com | head -1`. En la ejecución real la NAT ya estaba *Available* y la ruta *active*, pero bd-15 tardó cerca de un minuto en tener salida (el primer `apt-get` y `git clone` fallaron por timeout).
 
 **Captura C11:** `rt-privada-15` con la ruta `0.0.0.0/0 → nat-…` y la NAT *Available* (muestra que la salida es temporal y deliberada).
 
@@ -173,7 +176,10 @@ Entra a cada instancia (`ssh web-15-inicial`, `ssh bd-15-inicial`) y ejecuta:
 sudo apt-get update && sudo apt-get install -y git
 git clone https://github.com/Sherydans12/ti3062-15.git
 cd ti3062-15
+sudo cp -a ~/ti3062-15 /opt/ti3062-15 && sudo chown -R root:root /opt/ti3062-15 && sudo chmod -R go-w /opt/ti3062-15
 ```
+
+La copia en `/opt/ti3062-15` es la que usan los documentos 02 y 03: el clon queda en el *home* de `ubuntu`, al que `admin15` no tiene acceso y que `08-retirar-ubuntu.sh` borra (`userdel -r`).
 
 **En bd-15** (necesita la IP privada de web-15):
 

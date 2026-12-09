@@ -24,9 +24,11 @@ Debes ver el disco raíz (`nvme0n1`, 8 GiB, con particiones montadas) y otro sin
 ## B · Crear el volumen cifrado LUKS (ambas)
 
 ```bash
-cd ~/ti3062-15/guia-aws-linux/scripts
+cd /opt/ti3062-15/guia-aws-linux/scripts
 sudo bash 06-luks.sh /dev/nvme1n1
 ```
+
+> En web-15 (1 GiB de RAM con Nginx y PHP-FPM activos) `cryptsetup` puede avisar *keyslot operation could fail as it requires more than available memory* y bajar la memoria de argon2id (en la ejecución real quedó en ~117 MiB en vez de 256 MiB). El volumen funciona igual; compensa con una frase de paso larga.
 
 Qué hace el script:
 
@@ -142,7 +144,9 @@ Los respaldos de `cron` fallan mientras `/respaldos` esté cerrado (queda regist
 sudo desbloquear-respaldos        # pide la frase de paso; abre y monta /respaldos
 ```
 
-Antes de una demostración o de las pruebas, confirma con `mountpoint /respaldos` que está montado. Las IP privadas y la elástica no cambian al detener/iniciar, y los scripts no necesitan reconfiguración.
+Antes de una demostración o de las pruebas, confirma con `mountpoint /respaldos` que está montado.
+
+> **AWS Academy:** al terminar la sesión del laboratorio las instancias se **detienen solas** (en la ejecución real, a las ~4 h). Al volver a iniciar el lab: `/respaldos` queda cerrado en ambas (desbloquéalo), el `cron` de esa madrugada no corrió si estaban apagadas, y las credenciales de la AWS CLI cambian (cópialas de nuevo desde *AWS Details*). Las IP privadas y la elástica no cambian al detener/iniciar, y los scripts no necesitan reconfiguración.
 
 ---
 

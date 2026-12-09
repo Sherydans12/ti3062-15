@@ -146,7 +146,7 @@ sudo ausearch -m USER_CMD -ts recent -i | tail -30
 sudo tail -n 200 /var/log/auth.log | grep -i 'dev15' | tail -10
 ```
 
-Debes ver el intento de `dev15` (`res=failed` / `command not allowed`) en auditd y en `auth.log`. Si una consulta no muestra el evento, usa la otra: `sudo_exec` registra la ejecución de `sudo` y `USER_CMD` el comando y su resultado.
+Debes ver el intento de `dev15` (`res=failed` / `command not allowed`) en auditd y en `auth.log`. Si lo consultas por SSH sin terminal, agrega `--input-logs` a `ausearch`. Si una consulta no muestra el evento, usa la otra: `sudo_exec` registra la ejecución de `sudo` y `USER_CMD` el comando y su resultado.
 
 **Capturas:** P7-1 (denegación en `dev15`), P7-2 (`ausearch` con el evento), P7-3 (`auth.log`).
 

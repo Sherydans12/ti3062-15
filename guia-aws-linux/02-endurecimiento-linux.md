@@ -2,9 +2,10 @@
 
 Responsables sugeridos según el plan: **T07 → I1** (usuarios, sudoers, SSH, TOTP, UFW) y **T08 → I2** (auditd; el cifrado LUKS y los respaldos están en el documento 03). Quien ejecuta cada tarea es quien debe registrarla en la bitácora y firmar sus capturas.
 
-Todo se ejecuta **en cada instancia** (web-15 y bd-15), con los scripts del clon del repositorio hecho en el documento 01 (`~/ti3062-15/guia-aws-linux/scripts`). Cada script se probó en Ubuntu 24.04 y es **idempotente** (puedes repetirlo). Como bd-15 ya no tiene Internet, si corriges un script en el repositorio cópialo con `scp` (por ejemplo `scp archivo bd-15-inicial:~/ti3062-15/guia-aws-linux/scripts/`), no con `git pull`.
+Todo se ejecuta **en cada instancia** (web-15 y bd-15), con los scripts de la copia del repositorio hecha en el documento 01 (`/opt/ti3062-15/guia-aws-linux/scripts`, propiedad de root y legible por admin15). Cada script se probó en Ubuntu 24.04 y es **idempotente** (puedes repetirlo). Como bd-15 ya no tiene Internet, si corriges un script en el repositorio cópialo con `scp` a `/tmp` y luego instálalo con sudo (por ejemplo `scp archivo bd-15:/tmp/` y en bd-15 `sudo install -m 644 /tmp/archivo /opt/ti3062-15/guia-aws-linux/scripts/`), no con `git pull`.
 
 > **Orden pensado para no perder el acceso.** Instala las llaves → comprueba que entras con ellas → endurece SSH → agrega TOTP → activa UFW → retira `ubuntu`. En cada cambio de SSH **mantén abierta la sesión actual** y prueba en otra ventana.
+> En Windows no confíes en `ControlMaster`/`ControlPersist` como sesión de respaldo: con el `ssh` de Git for Windows la multiplexación falla (`mux_client_request_session: read from master failed`) y `ssh` abre en silencio una conexión nueva, que después de `--totp` exige código. La red de seguridad es una ventana interactiva abierta.
 >
 > **Reversión de emergencia de SSH** (desde la sesión que sigue abierta): `sudo rm /etc/ssh/sshd_config.d/00-ti3062-15.conf && sudo systemctl reload ssh`.
 
@@ -25,7 +26,7 @@ hostnamectl --static          # web-15  /  bd-15
 ## B · Grupos, usuarios y sudoers (ambas)
 
 ```bash
-cd ~/ti3062-15/guia-aws-linux/scripts
+cd /opt/ti3062-15/guia-aws-linux/scripts
 sudo bash 01-usuarios.sh web      # en web-15
 sudo bash 01-usuarios.sh bd       # en bd-15
 ```
@@ -254,6 +255,8 @@ sudo ausearch -k sudoers_cambios -ts recent -i | tail -15
 
 **Registro del evento de la prueba P7** (documento 04): `sudo ausearch -k sudo_exec -ts recent -i` y `sudo ausearch -m USER_CMD -ts recent -i`.
 
+> Si ejecutas `ausearch` por SSH **sin terminal** (por ejemplo `ssh web-15-audit "sudo ausearch …"`), agrega `--input-logs`: sin TTY, `ausearch` lee de la entrada estándar en vez de `/var/log/audit/audit.log` y responde `<no matches>` aunque el evento exista.
+
 ---
 
 ## H · Retirar la cuenta `ubuntu` (ambas, al final)
@@ -262,7 +265,7 @@ Cada instancia debe tener como máximo 3 usuarios y `ubuntu` trae `sudo` complet
 
 ```bash
 # entra como admin15 (ssh web-15) y ejecuta:
-sudo bash ~/ti3062-15/guia-aws-linux/scripts/08-retirar-ubuntu.sh
+sudo bash /opt/ti3062-15/guia-aws-linux/scripts/08-retirar-ubuntu.sh
 # repite en bd-15 (ssh bd-15)
 ```
 
