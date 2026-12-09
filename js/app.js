@@ -83,7 +83,8 @@ document.addEventListener('click', async (ev) => {
   }
 });
 
-document.addEventListener('submit', (ev) => { if (ev.target.id === 'mform') { ev.preventDefault(); submitForm(); } });
+// matches() y no ev.target.id: el campo name="id" del formulario tapa la propiedad form.id
+document.addEventListener('submit', (ev) => { if (ev.target.matches('#mform')) { ev.preventDefault(); submitForm(); } });
 
 document.addEventListener('change', async (ev) => {
   const t = ev.target;
