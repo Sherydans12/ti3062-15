@@ -23,49 +23,79 @@ const PDF = (() => {
 
     /* ---------- primitivas ---------- */
     const space = (h) => { if (y + h > BOT) { doc.addPage(); y = M; } };
+    /* Los títulos no se dibujan al pedirlos: esperan al primer bloque de contenido y se colocan junto a él,
+       así nunca quedan solos al pie de una página. */
+    let pendientes = [];
+    let comp = 0; /* nivel de compactación de la sección en curso (0 = normal) */
+    const flush = (necesario) => {
+      space(pendientes.reduce((a, p) => a + p.alto, 0) + necesario);
+      pendientes.forEach((p) => { p.dibujar(); y += p.alto; });
+      pendientes = [];
+    };
     const h1 = (n, titulo) => {
-      doc.addPage(); y = M;
+      doc.addPage(); y = M; pendientes = [];
       doc.setFillColor(...COL.navy); doc.rect(0, 0, PW, 22, 'F');
       doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(15);
       doc.text(T(`${n}. ${titulo}`), M, 14);
       doc.setTextColor(0); y = 32;
     };
-    const h2 = (t, alto = 41) => {
-      space(alto); /* el título nunca queda solo al pie: reserva sitio para lo que sigue */ doc.setFont('helvetica', 'bold'); doc.setFontSize(11.5); doc.setTextColor(...COL.navy);
+    const h2 = (t) => pendientes.push({ alto: 7, dibujar: () => {
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(11.5); doc.setTextColor(...COL.navy);
       doc.text(T(t), M, y); doc.setDrawColor(...COL.acc); doc.setLineWidth(0.5); doc.line(M, y + 1.6, M + 22, y + 1.6);
-      doc.setTextColor(0); y += 7;
-    };
-    const h3 = (t) => { space(39); doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.setTextColor(...COL.grey); doc.text(T(t), M, y); doc.setTextColor(0); y += 4.5; };
+      doc.setTextColor(0);
+    } });
+    const h3 = (t) => pendientes.push({ alto: 4.5, dibujar: () => {
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.setTextColor(...COL.grey); doc.text(T(t), M, y); doc.setTextColor(0);
+    } });
     const para = (txt, o = {}) => {
-      doc.setFont('helvetica', o.bold ? 'bold' : 'normal'); doc.setFontSize(o.size || 9.5);
+      const fs = (o.size || 9.5) - comp * 0.4, lh = 4.6 - comp * 0.3;
+      doc.setFont('helvetica', o.bold ? 'bold' : 'normal'); doc.setFontSize(fs);
       const t = T(txt); if (!t.trim()) { return; }
-      doc.splitTextToSize(t, CW).forEach((ln) => { space(5); doc.text(ln, M, y); y += 4.6; });
-      y += 2;
+      const lineas = doc.splitTextToSize(t, CW);
+      lineas.forEach((ln) => { flush(lh); doc.setFont('helvetica', o.bold ? 'bold' : 'normal'); doc.setFontSize(fs); doc.text(ln, M, y); y += lh; });
+      y += 2 - comp * 0.5;
     };
     const labeled = (label, txt) => {
       if (!String(txt ?? '').trim()) return;
-      space(10); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(...COL.grey); doc.text(T(label), M, y); doc.setTextColor(0); y += 4.2; para(txt);
+      flush(10); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(...COL.grey); doc.text(T(label), M, y); doc.setTextColor(0); y += 4.2; para(txt);
+    };
+    /* Alto que ocuparían estas filas, dibujadas en un documento auxiliar. */
+    const medir = (opciones) => {
+      const aux = new jsPDF({ unit: 'mm', format: 'a4' });
+      aux.autoTable({ ...opciones, startY: M });
+      return aux.getNumberOfPages() > 1 ? 60 : aux.lastAutoTable.finalY - M;
+    };
+    const tabla = (opciones) => {
+      flush(medir({ ...opciones, body: opciones.body.slice(0, 1) }) + 2); /* título, encabezado y primera fila juntos */
+      doc.autoTable({ ...opciones, startY: y });
+      y = doc.lastAutoTable.finalY + 6 - comp * 1.5;
     };
     const table = (head, rows, widths = [], o = {}) => {
       if (!rows.length) { para('Sin registros.', { size: 9 }); return; }
       const cs = {}; widths.forEach((w, i) => { if (w) cs[i] = { cellWidth: w }; });
-      space(34); /* evita un encabezado de tabla huérfano al final de la página */
-      doc.autoTable({
-        startY: y, head: head ? [head.map(T)] : undefined, body: rows.map((r) => r.map(D)),
+      tabla({
+        head: head ? [head.map(T)] : undefined, body: rows.map((r) => r.map(D)),
         margin: { left: M, right: M, top: M, bottom: 20 }, theme: 'grid', rowPageBreak: 'avoid',
-        styles: { font: 'helvetica', fontSize: o.fs || 8, cellPadding: 1.8, lineColor: COL.line, lineWidth: 0.2, overflow: 'linebreak', valign: 'top' },
+        styles: { font: 'helvetica', fontSize: (o.fs || 8) - comp * 0.5, cellPadding: 1.8 - comp * 0.4, lineColor: COL.line, lineWidth: 0.2, overflow: 'linebreak', valign: 'top' },
         headStyles: { fillColor: COL.navy, textColor: 255, fontStyle: 'bold' },
         alternateRowStyles: { fillColor: COL.light }, columnStyles: cs
       });
-      y = doc.lastAutoTable.finalY + 6;
     };
-    const kv = (rows, w1 = 48) => {
-      doc.autoTable({
-        startY: y, body: rows.map(([k, v]) => [T(k), D(v)]), margin: { left: M, right: M, top: M, bottom: 20 }, theme: 'grid',
-        styles: { font: 'helvetica', fontSize: 9, cellPadding: 2, lineColor: COL.line, lineWidth: 0.2, overflow: 'linebreak', valign: 'top' },
-        columnStyles: { 0: { cellWidth: w1, fontStyle: 'bold', fillColor: COL.light, textColor: COL.navy } }
-      });
-      y = doc.lastAutoTable.finalY + 6;
+    const kv = (rows, w1 = 48) => tabla({
+      body: rows.map(([k, v]) => [T(k), D(v)]), margin: { left: M, right: M, top: M, bottom: 20 }, theme: 'grid', rowPageBreak: 'avoid',
+      styles: { font: 'helvetica', fontSize: 9 - comp * 0.6, cellPadding: 2 - comp * 0.5, lineColor: COL.line, lineWidth: 0.2, overflow: 'linebreak', valign: 'top' },
+      columnStyles: { 0: { cellWidth: w1, fontStyle: 'bold', fillColor: COL.light, textColor: COL.navy } }
+    });
+    /* Si una sección deja solo un resto en su última hoja, se vuelve a componer algo más compacta. */
+    const seccion = (componer) => {
+      for (comp = 0; ; comp++) {
+        const inicio = doc.getNumberOfPages();
+        componer();
+        const hojas = doc.getNumberOfPages() - inicio;
+        if (comp === 2 || hojas < 2 || y > 120) break;
+        for (let p = doc.getNumberOfPages(); p > inicio; p--) doc.deletePage(p);
+      }
+      comp = 0;
     };
 
     /* ---------- Portada ---------- */
@@ -89,7 +119,10 @@ const PDF = (() => {
     y += 4; h2('Contenido');
     kv([['0', 'Portada'], ...s.documento.secciones.map((x) => [String(x.n), x.titulo])], 14);
 
+    const P = s.problematica, A = s.cloud.alternativas, N = s.nist, I = s.implementacion, V = s.validacion;
+
     /* ---------- 1. Planificación y gestión ---------- */
+    seccion(() => {
     h1(1, secTitulo(1));
     const av = Calc.avance(s), te = Calc.tareasPorEstado(s);
     h2('Avance');
@@ -114,7 +147,7 @@ const PDF = (() => {
       const day = (d) => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) / 864e5;
       const min = Math.min(...t.map((x) => day(x.inicio))), max = Math.max(...t.map((x) => day(x.fin))), span = max - min + 1;
       const LW = 74, x0 = M + LW, w = CW - LW, rh = 6.4, step = Math.max(1, Math.ceil(span / 24));
-      space(rh * 3);
+      flush(rh * 3);
       doc.setFontSize(6.5); doc.setFont('helvetica', 'normal'); doc.setTextColor(...COL.grey);
       for (let i = 0; i < span; i += step) { const d = new Date((min + i) * 864e5); doc.text(`${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}`, x0 + (i + 0.5) * (w / span), y, { align: 'center' }); }
       y += 2;
@@ -132,8 +165,10 @@ const PDF = (() => {
       y += 8;
     }
 
+    });
+
     /* ---------- 2. Problemática y requerimientos ---------- */
-    const P = s.problematica;
+    seccion(() => {
     h1(2, secTitulo(2));
     h2('Contexto'); para(P.contexto);
     labeled('Procesos afectados', P.procesos); labeled('Necesidades críticas', P.necesidades);
@@ -150,8 +185,10 @@ const PDF = (() => {
     h2('Limitaciones');
     table(['Limitación', 'Impacto en la arquitectura', 'Tratamiento previsto'], P.limitaciones.map((l) => [l.limitacion, l.impacto, l.tratamiento]), [60, 60, 0]);
 
+    });
+
     /* ---------- 3. Alternativas cloud ---------- */
-    const A = s.cloud.alternativas;
+    seccion(() => {
     h1(3, secTitulo(3));
     h2('Tabla comparativa');
     const filas = [['Servicio equivalente', 'servicio'], ['Región', 'region'], ['Servicios y compatibilidad', 'compatibilidad'], ['Seguridad', 'seguridad'], ['Aislamiento', 'aislamiento'], ['Disponibilidad', 'disponibilidad'],
@@ -171,8 +208,10 @@ const PDF = (() => {
     const sl = s.cloud.seleccion;
     kv([['Proveedor seleccionado', sl.proveedor], ['Región', sl.region], ['Justificación', sl.justificacion], ['Vínculo con RF / RNF', sl.requisitos], ['Gobierno TI', sl.govTI]]);
 
+    });
+
     /* ---------- 4. Controles NIST ---------- */
-    const N = s.nist;
+    seccion(() => {
     h1(4, secTitulo(4));
     h2('Componentes y control de acceso');
     table(['Componente', 'Tipo', 'Control de acceso', 'Rol protector', 'Controles'], N.componentes.map((c) => [c.nombre, c.tipo, c.controlAcceso, c.rolProtector, c.controles]), [40, 24, 64, 22, 0]);
@@ -183,8 +222,10 @@ const PDF = (() => {
     h2('Integración por capas');
     table(['Capa', 'Rol técnico', 'Descripción', 'Controles de la capa'], N.capas.map((c) => [c.capa, c.rolTecnico, c.descripcion, N.controles.filter((x) => x.capa === c.capa).map((x) => x.codigo).join(', ')]), [22, 34, 70, 0]);
 
+    });
+
     /* ---------- 5. Implementación ---------- */
-    const I = s.implementacion;
+    seccion(() => {
     h1(5, secTitulo(5));
     h2('Topología'); para(I.descripcion); diagrama();
     table(['Recurso', 'Tipo', 'Valor / configuración', 'Propósito', 'Estado'], I.recursos.map((r) => [r.nombre, r.tipo, r.valor, r.proposito, r.estado]), [26, 26, 44, 56, 0]);
@@ -199,13 +240,17 @@ const PDF = (() => {
     const bt = [...s.bitacora].sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));
     table(['Fecha', 'Configuración', 'Responsable', 'Tarea', 'Comando / archivo', 'Evidencias'],
       bt.map((b) => [fmtDate(b.fecha), `${b.titulo}${b.descripcion ? '\n' + b.descripcion : ''}`, nombreI(b.responsable), b.tarea, b.comando, (b.evidencias || []).join(', ')]), [19, 52, 28, 12, 44, 0]);
-    if (!s.evidencias.length) { h2('Evidencias'); para('Sin evidencias registradas.', { size: 9 }); }
-    s.evidencias.forEach((e, i) => {
+    h2('Evidencias');
+    if (!s.evidencias.length) para('Sin evidencias registradas.', { size: 9 });
+    s.evidencias.forEach((e) => {
       let iw = 0, ih = 0;
-      if (e.imagen) { iw = Math.min(CW, 170); ih = iw * ((e.imagenH || 1) / (e.imagenW || 1)); if (ih > 120) { ih = 120; iw = ih * ((e.imagenW || 1) / (e.imagenH || 1)); } }
-      const alto = Math.min(ih + 30, BOT - M - 12);
-      if (i === 0) h2('Evidencias', alto + 7); /* el título de la sección va con la primera evidencia */
-      space(alto); /* título, descripción e imagen siempre juntos */
+      if (e.imagen) { iw = Math.min(CW, 170); ih = iw * ((e.imagenH || 1) / (e.imagenW || 1)); const tope = 100 - comp * 8; if (ih > tope) { ih = tope; iw = ih * ((e.imagenW || 1) / (e.imagenH || 1)); } }
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+      const texto = 17 + doc.splitTextToSize(T(e.descripcion), CW).length * 4.6; /* título, referencia, descripción y márgenes */
+      const libre = BOT - y - pendientes.reduce((a, p) => a + p.alto, 0) - texto;
+      if (ih > libre && libre >= Math.max(55, ih * 0.65)) { iw *= libre / ih; ih = libre; } /* se reduce un poco antes que dejar media hoja vacía */
+      const alto = Math.min(ih + texto, BOT - M - 12);
+      flush(alto); /* título, descripción e imagen siempre juntos */
       doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(...COL.navy); doc.text(T(`${e.id} · ${e.titulo}`), M, y); doc.setTextColor(0); y += 5;
       doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(...COL.grey);
       doc.text(T(`Corresponde a: ${Calc.refLabel(s, e.ref)}${e.fecha ? '  ·  ' + fmtDate(e.fecha) : ''}`).slice(0, 150), M, y); doc.setTextColor(0); y += 4.5;
@@ -223,7 +268,7 @@ const PDF = (() => {
       const R = I.recursos, f = (t) => R.find((r) => r.tipo === t);
       const vpc = f('VPC'), pub = f('Subred pública'), priv = f('Subred privada'), igw = f('Internet Gateway'), web = f('Instancia web'), bd = f('Instancia BD');
       if (!vpc || !pub || !priv) return;
-      const H = 60; space(H + 8); const top = y;
+      const H = 60; flush(H + 8); const top = y;
       const caja = (x, yy, w, h, titulo, sub, color) => {
         doc.setDrawColor(...color); doc.setLineWidth(0.5); doc.setFillColor(255, 255, 255); doc.roundedRect(x, yy, w, h, 1.5, 1.5, 'FD');
         doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.setTextColor(...COL.navy); doc.text(T(titulo), x + w / 2, yy + 5, { align: 'center' });
@@ -249,8 +294,10 @@ const PDF = (() => {
       y = top + H + 6;
     }
 
+    });
+
     /* ---------- 6. Validación ---------- */
-    const V = s.validacion;
+    seccion(() => {
     h1(6, secTitulo(6));
     h2('Pruebas ejecutadas');
     table(['ID', 'Objetivo', 'Comando ejecutado', 'Esperado', 'Obtenido', 'Estado', 'NIST', 'Captura'],
@@ -263,12 +310,20 @@ const PDF = (() => {
       const nom = (N.controles.find((x) => x.codigo === c) || {}).nombre || NIST_CATALOGO[c] || '';
       return [c, nom, ps.map((p) => p.id).join(', '), `${ap} aprobada(s), ${fa} fallida(s), ${ps.length - ap - fa} pendiente(s)`];
     }), [24, 66, 30, 0]);
+    const reqs = [...P.rf, ...P.rnf].filter((r) => r.resultado);
+    if (reqs.length) {
+      h2('Resultados frente a los requerimientos');
+      table(['ID', 'Requisito', 'Resultado obtenido', 'Estado'], reqs.map((r) => [r.id, r.texto, r.resultado, r.estadoResultado]), [18, 66, 74, 0]);
+    }
     h2('Hallazgos');
     table(['ID', 'Clasificación', 'Descripción', 'Prueba', 'Riesgo', 'Impacto', 'Corrección o mejora'], V.hallazgos.map((h) => [h.id, h.tipo, h.descripcion, h.prueba, h.riesgo, h.impacto, h.correccion]), [10, 24, 44, 12, 30, 26, 0], { fs: 7.5 });
     h2('Contraste con requerimientos y NIST');
     table(['Hallazgo', 'RF / RNF', 'Control NIST', 'Nombre del control', 'Impacto'], V.hallazgos.map((h) => [h.id, h.requisito, h.nist, String(h.nist || '').split(',').map((c) => (N.controles.find((x) => x.codigo === c.trim()) || {}).nombre || NIST_CATALOGO[c.trim()] || '').filter(Boolean).join('; '), h.impacto]), [18, 26, 26, 58, 0]);
 
+    });
+
     /* ---------- 7. Evaluación final ---------- */
+    seccion(() => {
     h1(7, secTitulo(7));
     h2('Análisis CIA');
     table(['Dimensión', 'Controles que la protegen', 'Análisis e impacto operativo'], V.cia.map((c) => [c.pilar, c.control, c.analisis]), [28, 44, 0]);
@@ -278,6 +333,8 @@ const PDF = (() => {
     table(['Dimensión', 'Coherencia', 'Controles', 'Estado'], V.govti.map((g) => [g.dimension, g.coherencia, g.controles, g.estado]), [26, 80, 34, 0]);
     h2('Acciones de mejora');
     table(['ID', 'Acción de mejora', 'Control NIST', 'Dimensión', 'Impacto esperado', 'Estado'], V.mejoras.map((m) => [m.id, m.accion, m.nist, m.govTI, m.impacto, m.estado]), [10, 54, 18, 22, 52, 0]);
+
+    });
 
     /* ---------- Pie de página y propiedades ---------- */
     const n = doc.getNumberOfPages();

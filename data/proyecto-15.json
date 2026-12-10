@@ -216,7 +216,7 @@
   "problematica": {
     "contexto": "Se propone un portal de inventario tecnológico para una organización pequeña que necesita registrar y consultar sus equipos por categoría. El problema de trabajo es la dispersión de registros y la falta de una consulta centralizada con accesos controlados, lo que dificulta conocer qué equipos existen y mantener información coherente. Es una temática propuesta por el equipo al amparo de la pauta; no se presenta como un diagnóstico levantado de una empresa real. El escenario técnico exige AWS Academy, una VPC propia, una instancia web pública y una instancia de base de datos privada sin salida a Internet. El reto consiste en habilitar el servicio web sin exponer directamente la base de datos, aplicando controles de red, identidad, cifrado de respaldos y auditoría en el sistema operativo.",
     "procesos": "Alta de equipos, clasificación y consulta del inventario; administración de accesos; despliegue y cambios; respaldo, recuperación y revisión de eventos.",
-    "necesidades": "Mantener consistencia entre categorías y equipos, evitar accesos directos a la base de datos y recuperar los datos ante errores.",
+    "necesidades": "Mantener consistencia entre categorías y equipos, evitar accesos directos a la base de datos y recuperar los datos ante errores. Estas necesidades condicionan el diseño: la BD queda en subred privada y solo admite a la capa web (RNF-01, SC-7); el acceso se separa por grupos, con llaves y TOTP para administración (RNF-02, AC-6, IA-2); y el respaldo cifrado con restauración ensayada sostiene la continuidad (RNF-04, RNF-05, CP-9).",
     "actores": [
       {
         "nombre": "Encargado de inventario",
@@ -287,56 +287,72 @@
         "alcance": "Caso",
         "texto": "Registrar un equipo con código, nombre, categoría, ubicación y estado.",
         "aceptacion": "Un formulario válido inserta una fila y confirma su identificador; un código repetido se rechaza sin duplicar.",
-        "controles": "SI-10"
+        "controles": "SI-10",
+        "estadoResultado": "Cumple",
+        "resultado": "Alta de equipos probada desde la aplicación publicada (P1, E05)."
       },
       {
         "id": "RF-02",
         "alcance": "Caso",
         "texto": "Listar y filtrar equipos consultando PostgreSQL.",
         "aceptacion": "El registro insertado aparece después de recargar; filtros por categoría/estado y paginación de 20 filas.",
-        "controles": "SI-10"
+        "controles": "SI-10",
+        "estadoResultado": "Cumple",
+        "resultado": "El registro insertado aparece en el listado (P1, E05, E06)."
       },
       {
         "id": "RF-03",
         "alcance": "Caso",
         "texto": "Mantener relación entre categorías y equipos.",
         "aceptacion": "La FK impide asignar categorías inexistentes; se consultan al menos dos tablas relacionadas.",
-        "controles": "SI-10"
+        "controles": "SI-10",
+        "estadoResultado": "Cumple",
+        "resultado": "Categorías y equipos relacionados en la BD (E21)."
       },
       {
         "id": "RF-04",
         "alcance": "Caso",
         "texto": "Autenticar usuarios y diferenciar registro de consulta.",
         "aceptacion": "El rol registrador puede insertar; el lector no puede hacerlo aunque envíe una solicitud directa.",
-        "controles": "AC-6"
+        "controles": "AC-6",
+        "estadoResultado": "Parcial",
+        "resultado": "Registrador inserta y lector no ve la opción (E05, E06). La solicitud directa del lector no quedó evidenciada."
       },
       {
         "id": "RF-05",
         "alcance": "Gestión",
         "texto": "Registrar contexto, características, RF/RNF, dependencias, alternativas y controles.",
         "aceptacion": "Cada sección se edita y persiste; el contenido se conserva tras recargar.",
-        "controles": "CM-3"
+        "controles": "CM-3",
+        "estadoResultado": "Cumple",
+        "resultado": "Sistema de gestión publicado con las secciones editables (E26)."
       },
       {
         "id": "RF-06",
         "alcance": "Gestión",
         "texto": "Importar/exportar proyecto-15.json y generar el PDF desde los datos.",
         "aceptacion": "Al modificar un dato, exportarlo, importarlo y regenerar el PDF, el cambio se refleja sin editar código.",
-        "controles": "CM-3"
+        "controles": "CM-3",
+        "estadoResultado": "Cumple",
+        "resultado": "JSON exportado, versionado y publicado; PDF generado desde los datos (E26)."
       },
       {
         "id": "RF-07",
         "alcance": "Gestión",
         "texto": "Planificar al menos 3 hitos y 10 tareas con rol, responsable, fechas, dependencia y estado.",
         "aceptacion": "El panel calcula el avance desde los estados de las tareas.",
-        "controles": "CM-3"
+        "controles": "CM-3",
+        "estadoResultado": "Cumple",
+        "resultado": "3 hitos y 12 tareas con rol, responsable, fechas, dependencia y estado."
       },
       {
         "id": "RF-08",
         "alcance": "Gestión",
         "texto": "Vincular evidencias, controles, pruebas y hallazgos.",
         "aceptacion": "Las evidencias poseen título, descripción y referencia; se registran como mínimo P1-P4 y sus resultados reales.",
-        "controles": "AU-2"
+        "controles": "AU-2",
+        "estadoResultado": "Cumple",
+        "resultado": "Evidencias vinculadas a tareas, controles y pruebas P1-P8; hallazgos F01-F06."
       }
     ],
     "rnf": [
@@ -346,7 +362,9 @@
         "dimension": "Red",
         "texto": "BD sin IP pública, sin ruta de Internet y puerto 5432 permitido solo desde sg-web-15; UFW coherente.",
         "verificacion": "Revisión de rutas y SG; pruebas P2-P4.",
-        "controles": "SC-7"
+        "controles": "SC-7",
+        "estadoResultado": "Cumple",
+        "resultado": "BD sin IP pública ni ruta de salida y puerto restringido a la capa web (P2, P3, P4)."
       },
       {
         "id": "RNF-02",
@@ -354,7 +372,9 @@
         "dimension": "Identidad",
         "texto": "En ambas instancias: hasta 3 cuentas funcionales, grupos administración/desarrollo/auditoría; SSH con ED25519, sin root ni contraseña, TOTP para administrador.",
         "verificacion": "Pruebas positivas y negativas por rol; sudo específico (P5-P7).",
-        "controles": "AC-6, IA-2(1), AC-17"
+        "controles": "AC-6, IA-2(1), AC-17",
+        "estadoResultado": "Cumple",
+        "resultado": "Acceso por roles, llaves y TOTP verificado (P5, P6, P7); desviación F06 corregida (E30, E31)."
       },
       {
         "id": "RNF-03",
@@ -362,7 +382,9 @@
         "dimension": "Aplicación",
         "texto": "HTTPS para datos y credenciales, consultas parametrizadas, validación de entradas y credenciales de BD fuera del repositorio.",
         "verificacion": "Revisión de código y pruebas de autorización y entradas maliciosas controladas.",
-        "controles": "SC-8, SI-10"
+        "controles": "SC-8, SI-10",
+        "estadoResultado": "Parcial",
+        "resultado": "HTTPS y TLS verificados (P1, P3). Sin prueba registrada de entradas maliciosas."
       },
       {
         "id": "RNF-04",
@@ -370,7 +392,9 @@
         "dimension": "Respaldo",
         "texto": "Backup de BD automático al menos diario en /respaldos sobre LUKS; snapshots de volúmenes de ambas instancias.",
         "verificacion": "Restaurar en una BD de prueba y verificar registros (P8).",
-        "controles": "CP-9, CP-10, SC-28"
+        "controles": "CP-9, CP-10, SC-28",
+        "estadoResultado": "Cumple",
+        "resultado": "Volumen cifrado y restauración comprobados (P8, E19, E20)."
       },
       {
         "id": "RNF-05",
@@ -378,7 +402,9 @@
         "dimension": "Recuperación",
         "texto": "Objetivos del prototipo: RPO <=24 h y RTO <=2 h ante pérdida lógica, con copia disponible y volumen desbloqueable.",
         "verificacion": "Cron correcto y ensayo cronometrado. No cubre pérdida total de cuenta ni caída regional.",
-        "controles": "CP-10"
+        "controles": "CP-10",
+        "estadoResultado": "Cumple",
+        "resultado": "Restauración ensayada en menos de 1 s (E19); no cubre pérdida de la cuenta."
       },
       {
         "id": "RNF-06",
@@ -386,7 +412,9 @@
         "dimension": "Rendimiento",
         "texto": "Con 1.000 equipos de prueba y 10 usuarios concurrentes: p95 de listado <=2 s y error HTTP <1% durante 5 min.",
         "verificacion": "Prueba futura desde ubicación registrada; consultas paginadas e índices. Metas por validar con t3.micro.",
-        "controles": "SI-10"
+        "controles": "SI-10",
+        "estadoResultado": "Pendiente",
+        "resultado": "No se ejecutó la prueba de carga: meta por validar."
       },
       {
         "id": "RNF-07",
@@ -394,7 +422,9 @@
         "dimension": "Auditoría",
         "texto": "auditd registra sudo y cambios en passwd, sudoers y sshd_config; conservar eventos SSH sin secretos.",
         "verificacion": "Acción de prueba correlacionada con cuenta, hora, equipo y resultado (P7).",
-        "controles": "AU-2, AU-3, AU-12"
+        "controles": "AU-2, AU-3, AU-12",
+        "estadoResultado": "Cumple",
+        "resultado": "auditd registra el uso de sudo y los intentos denegados (P7, E17)."
       },
       {
         "id": "RNF-08",
@@ -402,7 +432,9 @@
         "dimension": "Operación",
         "texto": "Sitio de gestión disponible hasta la defensa; AWS accesible durante ella; versionado y exportación JSON recuperable.",
         "verificacion": "Comprobar URL, restaurar JSON y verificar commits reales en el repositorio.",
-        "controles": "CM-3"
+        "controles": "CM-3",
+        "estadoResultado": "Cumple",
+        "resultado": "Sitio publicado y datos versionados en GitHub (E26)."
       }
     ],
     "dependencias": [
@@ -1766,7 +1798,7 @@
         "accion": "Copia de respaldo fuera de la instancia (almacenamiento independiente o segundo host).",
         "nist": "CP-9",
         "govTI": "Respaldo",
-        "impacto": "Reduce el riesgo R04 de pérdida total.",
+        "impacto": "Reduce el riesgo R04 de pérdida total. Base: restauración y snapshots (E19, E20).",
         "estado": "Propuesta"
       },
       {
@@ -1774,7 +1806,7 @@
         "accion": "Enviar los registros de auditd a un host independiente de solo escritura.",
         "nist": "AU-9",
         "govTI": "Monitoreo",
-        "impacto": "Reduce el riesgo R03 de alteración de logs.",
+        "impacto": "Reduce el riesgo R03 de alteración de logs. Base: auditd local (E17).",
         "estado": "Propuesta"
       },
       {
@@ -1784,9 +1816,17 @@
         "govTI": "Continuidad",
         "impacto": "Elimina puntos únicos de falla (R02 y continuidad).",
         "estado": "Propuesta"
+      },
+      {
+        "id": "M04",
+        "accion": "Reglas sudo de auditoría con argumentos exactos, sin comodines (F06).",
+        "nist": "AC-6",
+        "govTI": "Identidad",
+        "impacto": "--vacuum-time queda denegado: auditoría ya no puede borrar registros con journalctl (E30, E31).",
+        "estado": "Aplicada"
       }
     ]
   },
-  "actualizado": "2026-12-10T00:42:13.000Z",
+  "actualizado": "2026-12-10T02:52:46.000Z",
   "exportadoEn": "2026-12-10T00:37:33.903Z"
 }
