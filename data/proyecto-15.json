@@ -1153,6 +1153,21 @@
       "responsable": "I2",
       "tarea": "T12",
       "evidencias": []
+    },
+    {
+      "id": "B16",
+      "fecha": "2026-12-09",
+      "titulo": "Revisión cruzada del análisis y trazabilidad NIST",
+      "descripcion": "Revisé los requerimientos RF y RNF, el análisis cloud y multicloud, los controles NIST SP 800-53 y los costos contra las evidencias E01 a E04. Estaban correctos, sin observaciones.",
+      "comando": "",
+      "responsable": "I2",
+      "tarea": "T02",
+      "evidencias": [
+        "E01",
+        "E02",
+        "E03",
+        "E04"
+      ]
     }
   ],
   "evidencias": [
@@ -1683,31 +1698,31 @@
         "dimension": "Identidad",
         "coherencia": "Cuentas por grupo funcional con sufijo 15, llaves ED25519 y TOTP para administración.",
         "controles": "AC-6, IA-2(1)",
-        "estado": "Planificado"
+        "estado": "Verificado"
       },
       {
         "dimension": "Acceso",
         "coherencia": "Security Groups por origen, UFW, SSH restringido y bastión hacia bd-15.",
         "controles": "SC-7, AC-17",
-        "estado": "Planificado"
+        "estado": "Verificado"
       },
       {
         "dimension": "Monitoreo",
         "coherencia": "auditd sobre sudo, archivos críticos y accesos SSH.",
         "controles": "AU-2, AU-12",
-        "estado": "Planificado"
+        "estado": "Verificado"
       },
       {
         "dimension": "Continuidad",
         "coherencia": "Una zona con restauración probada y snapshots; sin alta disponibilidad.",
         "controles": "CP-10",
-        "estado": "Planificado"
+        "estado": "Verificado"
       },
       {
         "dimension": "Respaldo",
         "coherencia": "Cron diario hacia volumen cifrado y snapshots de ambos volúmenes.",
         "controles": "CP-9, SC-28",
-        "estado": "Planificado"
+        "estado": "Verificado"
       }
     ],
     "mejoras": [
@@ -1737,6 +1752,6 @@
       }
     ]
   },
-  "actualizado": "2026-12-10T00:07:46.044Z",
-  "exportadoEn": "2026-12-10T00:14:58.675Z"
+  "actualizado": "2026-12-10T00:37:07.617Z",
+  "exportadoEn": "2026-12-10T00:37:33.903Z"
 }
