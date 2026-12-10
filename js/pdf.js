@@ -30,12 +30,12 @@ const PDF = (() => {
       doc.text(T(`${n}. ${titulo}`), M, 14);
       doc.setTextColor(0); y = 32;
     };
-    const h2 = (t) => {
-      space(16); doc.setFont('helvetica', 'bold'); doc.setFontSize(11.5); doc.setTextColor(...COL.navy);
+    const h2 = (t, alto = 41) => {
+      space(alto); /* el título nunca queda solo al pie: reserva sitio para lo que sigue */ doc.setFont('helvetica', 'bold'); doc.setFontSize(11.5); doc.setTextColor(...COL.navy);
       doc.text(T(t), M, y); doc.setDrawColor(...COL.acc); doc.setLineWidth(0.5); doc.line(M, y + 1.6, M + 22, y + 1.6);
       doc.setTextColor(0); y += 7;
     };
-    const h3 = (t) => { space(12); doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.setTextColor(...COL.grey); doc.text(T(t), M, y); doc.setTextColor(0); y += 4.5; };
+    const h3 = (t) => { space(39); doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.setTextColor(...COL.grey); doc.text(T(t), M, y); doc.setTextColor(0); y += 4.5; };
     const para = (txt, o = {}) => {
       doc.setFont('helvetica', o.bold ? 'bold' : 'normal'); doc.setFontSize(o.size || 9.5);
       const t = T(txt); if (!t.trim()) { return; }
@@ -199,12 +199,13 @@ const PDF = (() => {
     const bt = [...s.bitacora].sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));
     table(['Fecha', 'Configuración', 'Responsable', 'Tarea', 'Comando / archivo', 'Evidencias'],
       bt.map((b) => [fmtDate(b.fecha), `${b.titulo}${b.descripcion ? '\n' + b.descripcion : ''}`, nombreI(b.responsable), b.tarea, b.comando, (b.evidencias || []).join(', ')]), [19, 52, 28, 12, 44, 0]);
-    h2('Evidencias');
-    if (!s.evidencias.length) para('Sin evidencias registradas.', { size: 9 });
-    s.evidencias.forEach((e) => {
+    if (!s.evidencias.length) { h2('Evidencias'); para('Sin evidencias registradas.', { size: 9 }); }
+    s.evidencias.forEach((e, i) => {
       let iw = 0, ih = 0;
       if (e.imagen) { iw = Math.min(CW, 170); ih = iw * ((e.imagenH || 1) / (e.imagenW || 1)); if (ih > 120) { ih = 120; iw = ih * ((e.imagenW || 1) / (e.imagenH || 1)); } }
-      space(Math.min(ih + 30, BOT - M - 4)); /* título, descripción e imagen siempre juntos */
+      const alto = Math.min(ih + 30, BOT - M - 12);
+      if (i === 0) h2('Evidencias', alto + 7); /* el título de la sección va con la primera evidencia */
+      space(alto); /* título, descripción e imagen siempre juntos */
       doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(...COL.navy); doc.text(T(`${e.id} · ${e.titulo}`), M, y); doc.setTextColor(0); y += 5;
       doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(...COL.grey);
       doc.text(T(`Corresponde a: ${Calc.refLabel(s, e.ref)}${e.fecha ? '  ·  ' + fmtDate(e.fecha) : ''}`).slice(0, 150), M, y); doc.setTextColor(0); y += 4.5;

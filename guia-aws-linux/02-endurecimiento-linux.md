@@ -41,7 +41,7 @@ Qué crea:
 
 Las cuentas **no tienen contraseña** (se entra solo con llave y, en administración, TOTP), por eso las reglas de `desarrollo` y `auditoria` usan `Defaults … !authenticate`: sin eso `sudo` pediría una contraseña inexistente y no informaría ni registraría claramente la denegación (`command not allowed`), que es justo lo que se necesita auditar en P7. No amplía permisos: solo los comandos listados se ejecutan.
 
-Las reglas quedan en archivos separados dentro de `/etc/sudoers.d/` (`10-administracion`, `20-desarrollo`, `30-auditoria`), validados con `visudo -cf` antes de instalarse. Las reglas de desarrollo **no usan comodines** (`*`): en sudoers un `*` también acepta espacios y `/`, y permitiría, por ejemplo, leer `/etc/shadow` con `tail`.
+Las reglas quedan en archivos separados dentro de `/etc/sudoers.d/` (`10-administracion`, `20-desarrollo`, `30-auditoria`), validados con `visudo -cf` antes de instalarse. Las reglas de desarrollo y de auditoría **no usan comodines** (`*`): en sudoers un `*` también acepta espacios y `/`, y permitiría, por ejemplo, leer `/etc/shadow` con `tail`.
 
 Verificación y capturas:
 
@@ -255,7 +255,7 @@ sudo ausearch -k sudoers_cambios -ts recent -i | tail -15
 
 **Registro del evento de la prueba P7** (documento 04): `sudo ausearch -k sudo_exec -ts recent -i` y `sudo ausearch -m USER_CMD -ts recent -i`.
 
-> Si ejecutas `ausearch` por SSH **sin terminal** (por ejemplo `ssh web-15-audit "sudo ausearch …"`), agrega `--input-logs`: sin TTY, `ausearch` lee de la entrada estándar en vez de `/var/log/audit/audit.log` y responde `<no matches>` aunque el evento exista.
+> Las reglas de `audit15` permiten solo las consultas exactas (con `-i`), así que ejecútalas en una sesión **interactiva** (`ssh web-15-audit`). Como orden remota sin terminal, `ausearch` lee de la entrada estándar y responde `<no matches>` aunque el evento exista.
 
 ---
 

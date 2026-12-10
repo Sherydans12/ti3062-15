@@ -71,9 +71,21 @@ EOF
 fi
 
 escribir_sudoers 30-auditoria <<'EOF'
-# Auditoría: solo lectura de registros y del estado del firewall.
-Cmnd_Alias AUD_CMDS = /usr/sbin/ausearch *, /usr/sbin/aureport *, /usr/sbin/ufw status verbose, \
-    /usr/bin/journalctl -u ssh --no-pager *, /usr/bin/tail -n 200 /var/log/auth.log, /usr/bin/lsblk
+# Auditoría: solo lectura. Comandos con argumentos exactos, sin comodines (hallazgo F06).
+Cmnd_Alias AUD_CMDS = \
+    /usr/sbin/ausearch -k sudo_exec -ts recent -i, \
+    /usr/sbin/ausearch -k sudo_exec -ts today -i, \
+    /usr/sbin/ausearch -m USER_CMD -ts recent -i, \
+    /usr/sbin/ausearch -m USER_CMD -ts today -i, \
+    /usr/sbin/ausearch -k sudoers_cambios -ts recent -i, \
+    /usr/sbin/ausearch -k sshd_cambios -ts today -i, \
+    /usr/sbin/ausearch -m USER_LOGIN\,USER_AUTH\,USER_START -ts today -i, \
+    /usr/sbin/aureport --summary, \
+    /usr/sbin/aureport -au, \
+    /usr/sbin/ufw status verbose, \
+    /usr/bin/journalctl -u ssh --no-pager -n 200, \
+    /usr/bin/tail -n 200 /var/log/auth.log, \
+    /usr/bin/lsblk
 Defaults:%auditoria !authenticate
 %auditoria ALL=(root) NOPASSWD: AUD_CMDS
 EOF
