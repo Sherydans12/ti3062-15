@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Base de datos · TI3062 · NN 15</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <main class="bd">
+    <p><a href="./">« Volver al sistema de gestión</a></p>
+    <h2>Base de datos del inventario</h2>
+    <p class="lead">Datos en vivo desde PostgreSQL (<code>bd-15</code>, subred privada). Esta página no se conecta a la base: se los pide por HTTPS a <code>web-15</code>, que valida el usuario y consulta con <code>app15</code>. Solo lectura.</p>
+    <form id="consulta" class="bd-form">
+      <label>Usuario <input type="text" name="identificador" autocomplete="username" maxlength="40" required></label>
+      <label>Contraseña <input type="password" name="clave" autocomplete="current-password" required></label>
+      <button class="btn" type="submit">Ver equipos</button>
+    </form>
+    <p id="mensaje" role="status"></p>
+    <div class="bd-tabla">
+      <table id="tabla" hidden>
+        <thead><tr><th>Código</th><th>Nombre</th><th>Categoría</th><th>Ubicación</th><th>Estado</th><th>Registrado (UTC)</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="muted">Si no logra contactar el servidor, abra una vez <a href="https://3.208.33.215" target="_blank" rel="noopener">https://3.208.33.215</a>, acepte el certificado autofirmado y vuelva a intentar.</p>
+  </main>
+  <script src="js/bd.js"></script>
+</body>
+</html>
